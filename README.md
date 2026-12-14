@@ -58,7 +58,7 @@ python scripts/evaluate.py --config configs.smoke \
 
 Status: `verified` (runs end-to-end) · `wired` (implemented, not yet verified).
 
-| Method | `arch` | config | Base model | Status |
+| Method | Arch | config | Base model | Status |
 |---|---|---|---|---|
 | NestedU-Net (baseline) | `nested_unet` | `orion_nested_unet_19ch.py` | — | verified |
 | ViT + DenseDecoder | `vit_dpt` | `orion_vit_19ch.py` | `dinov2-large` | wired |
@@ -66,8 +66,8 @@ Status: `verified` (runs end-to-end) · `wired` (implemented, not yet verified).
 | Flow-UNet (latent) | `flow_unet` | `orion_flow_vae_19ch.py` | `sd-vae-ft-mse` | wired |
 | Flow-DiT (pixel) | `flow_dit` | `orion_flow_pixel_dit_19ch.py` | — | wired |
 | Flow-DiT (latent) | `flow_dit` | `orion_flow_vae_dit_19ch.py` | `sd-vae-ft-mse` | wired |
-| SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch.py` | SD2 (opt.) | verified |
-| SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch.py` | SDXL UNet | wired |
+| SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch.py` | `SD2 (opt.)` | verified |
+| SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch.py` | `SDXL UNet` | wired |
 
 `—` = random init (no pretrained base model); named entries are the base model the
 config depends on.
@@ -78,8 +78,8 @@ config depends on.
 |---|---|---|
 | `dinov2-large` | ViT encoder (`vit_dpt`) | auto-download via `model.encoder=hf:facebook/dinov2-large` |
 | `sd-vae-ft-mse` | flow latent / marker-wise VAE | local dir via `SD_VAE_PATH` / `model.flow_vae_path` |
-| SD2-base UNet (optional) | `sd2_markerwise` | local dir via `SD2_UNET_PATH` / `model.flow_sd2_path` |
-| SDXL-base UNet (fp16) | `sdxl_markerwise` | local dir via `SDXL_UNET_PATH` / `model.flow_sdxl_path` |
+| `SD2 UNet` (optional) | `sd2_markerwise` | local dir via `SD2_UNET_PATH` / `model.flow_sd2_path` |
+| `SDXL UNet` (fp16) | `sdxl_markerwise` | local dir via `SDXL_UNET_PATH` / `model.flow_sdxl_path` |
 
 Flow-UNet / Flow-DiT / SD2 backbones start from scratch (no pretrained weights).
 
