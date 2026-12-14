@@ -56,19 +56,30 @@ python scripts/evaluate.py --config configs.smoke \
 
 ## Supported models / methods
 
-| Method | `arch` | config | Notes |
-|---|---|---|---|
-| NestedU-Net (baseline) | `nested_unet` | `orion_nested_unet_19ch` | U-Net++ dense skip connections, direct regression |
-| ViT + DenseDecoder | `vit_dpt` | `orion_vit_19ch` | pathology ViT encoder + high-res conv stem decoder |
-| Flow-UNet (pixel) | `flow_unet` | `orion_flow_pixel_19ch` | rectified flow + v-prediction, pixel space |
-| Flow-UNet (latent) | `flow_unet` | `orion_flow_vae_19ch` | flow on the SD-VAE 4-channel latent |
-| Flow-DiT (pixel) | `flow_dit` | `orion_flow_pixel_dit_19ch` | adaLN-Zero DiT |
-| Flow-DiT (latent) | `flow_dit` | `orion_flow_vae_dit_19ch` | latent DiT flow |
-| SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch` | marker one-hot via cross-attention |
-| SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch` | pretrained SDXL UNet (fp16) |
+Status: ✅ verified (completes a training run — pod smoke, 1 epoch / 200 patches,
+finite loss) · 🟡 wired (config + model wired, but a known bug blocks a clean run) ·
+🔴 not wired (weights downloaded, not yet integrated).
 
-Open pretrained base models: `dinov2-large` (ViT encoder), `sd-vae-ft-mse` (VAE),
-SDXL-base UNet (marker-wise).
+| Method | `arch` | config | Status |
+|---|---|---|---|
+| NestedU-Net (baseline) | `nested_unet` | `orion_nested_unet_19ch` | ✅ verified |
+| ViT + DenseDecoder | `vit_dpt` | `orion_vit_19ch` | 🟡 wired — `ModelEMA` missing `state_dict()` |
+| Flow-UNet (pixel) | `flow_unet` | `orion_flow_pixel_19ch` | 🟡 wired — DDP `euler_sample` unwrap |
+| Flow-UNet (latent) | `flow_unet` | `orion_flow_vae_19ch` | 🟡 wired — same |
+| Flow-DiT (pixel) | `flow_dit` | `orion_flow_pixel_dit_19ch` | 🟡 wired — same |
+| Flow-DiT (latent) | `flow_dit` | `orion_flow_vae_dit_19ch` | 🟡 wired — same |
+| SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch` | ✅ verified (stage1 loop + batch, stage2) |
+| SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch` | 🟡 wired — fp16 NaN (s1) / OOM (s2) |
+
+Open pretrained base models:
+
+| Base model | Role | Status |
+|---|---|---|
+| `dinov2-large` | ViT encoder | ✅ wired |
+| `sd-vae-ft-mse` | VAE | ✅ wired |
+| SDXL-base UNet (fp16) | marker-wise backbone | ✅ wired (see `sdxl_markerwise` bug) |
+| PixArt-XL-2-1024-MS | DiT backbone | 🔴 not wired |
+| H-Optimus-0 | pathology ViT (gated, timm) | 🔴 not wired |
 
 ## Target representations
 
