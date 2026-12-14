@@ -58,18 +58,21 @@ python scripts/evaluate.py --config configs.smoke \
 
 Status: `verified` (runs end-to-end) · `wired` (implemented, not yet verified).
 
-| Method | `arch` | config | Requires pretrained | Status |
+| Method | `arch` | config | Base model | Status |
 |---|---|---|---|---|
-| NestedU-Net (baseline) | `nested_unet` | `orion_nested_unet_19ch.py` | no | verified |
-| ViT + DenseDecoder | `vit_dpt` | `orion_vit_19ch.py` | yes | wired |
-| Flow-UNet (pixel) | `flow_unet` | `orion_flow_pixel_19ch.py` | no | wired |
-| Flow-UNet (latent) | `flow_unet` | `orion_flow_vae_19ch.py` | yes | wired |
-| Flow-DiT (pixel) | `flow_dit` | `orion_flow_pixel_dit_19ch.py` | no | wired |
-| Flow-DiT (latent) | `flow_dit` | `orion_flow_vae_dit_19ch.py` | yes | wired |
-| SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch.py` | no | verified |
-| SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch.py` | yes | wired |
+| NestedU-Net (baseline) | `nested_unet` | `orion_nested_unet_19ch.py` | — | verified |
+| ViT + DenseDecoder | `vit_dpt` | `orion_vit_19ch.py` | `dinov2-large` | wired |
+| Flow-UNet (pixel) | `flow_unet` | `orion_flow_pixel_19ch.py` | — | wired |
+| Flow-UNet (latent) | `flow_unet` | `orion_flow_vae_19ch.py` | `sd-vae-ft-mse` | wired |
+| Flow-DiT (pixel) | `flow_dit` | `orion_flow_pixel_dit_19ch.py` | — | wired |
+| Flow-DiT (latent) | `flow_dit` | `orion_flow_vae_dit_19ch.py` | `sd-vae-ft-mse` | wired |
+| SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch.py` | SD2 (opt.) | verified |
+| SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch.py` | SDXL UNet | wired |
 
-## Pretrained weights
+`—` = random init (no pretrained base model); named entries are the base model the
+config depends on.
+
+## Base models
 
 | Weight | Used by | Loaded from |
 |---|---|---|
