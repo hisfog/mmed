@@ -32,6 +32,28 @@ DDP multi-GPU, `--override` field overrides, checkpoint resume. Data: Orion-CRC
                channels · mosaic · rgb_mosaic
 ```
 
+## Install
+
+```bash
+pip install -e .               # core: torch, numpy, scipy, pandas, ...
+pip install -e '.[hf]'         # transformers backend (dinov2, UNI, ...)
+pip install -e '.[wsi]'        # openslide (whole-slide IO)
+pip install -e '.[dev]'        # pytest
+pip install diffusers          # generative backbones (flow-vae / SD2 / SDXL)
+```
+
+## Quick start
+
+No real data needed — synthetic patches smoke the whole train → eval loop in under
+a minute:
+
+```bash
+python scripts/make_demo_data.py --out data/demo   # synthetic patches + manifest
+python scripts/train.py --config configs.smoke      # CPU smoke, vit_dpt scratch
+python scripts/evaluate.py --config configs.smoke \
+    --checkpoint data/demo/runs/smoke/best.pt --split test
+```
+
 ## Supported models / methods
 
 | Method | `arch` | config | Notes |
@@ -78,6 +100,40 @@ Marker-wise stage selection (`orion_sd2_markerwise_19ch` / `orion_sdxl_markerwis
 --override model.flow_stage=2                                # stage2 · single-step + pixel L1/L2
 ```
 
+## Config
+
+Configs are Python modules (typed dataclasses), not YAML. Write one in a file:
+
+```python
+# configs/my_config.py
+from mmed.config import Config, DataConfig, ModelConfig, TrainConfig
+
+CONFIG = Config(
+    name="my_config",
+    data=DataConfig(manifest="data/manifest.csv", patch_size=256, num_channels=19),
+    model=ModelConfig(arch="vit_dpt", encoder="hf:facebook/dinov2-large", num_channels=19),
+    train=TrainConfig(epochs=40),
+)
+```
+
+Then run it:
+
+```bash
+python scripts/train.py --config configs.my_config
+```
+
+Override any field from the command line with a dotted path (coerced to the
+field's declared type):
+
+```bash
+python scripts/train.py --config configs.my_config \
+    --override train.epochs=10 model.encoder=scratch data.batch_size=8
+```
+
+All fields live in `mmed/config.py` (`DataConfig` / `ModelConfig` / `TrainConfig` /
+`LossConfig` / `EvalConfig`). Start from the closest `configs/orion_*_19ch.py` and
+change a field.
+
 ## Data preparation (Orion-CRC)
 
 ```bash
@@ -98,7 +154,7 @@ python scripts/evaluate.py --config configs.orion_nested_unet_19ch \
     --checkpoint runs/orion_nested_unet_19ch/best.pt --split test --out runs/eval_report.json
 ```
 
-## Inference (see results)
+## Inference
 
 Stitch a whole slide via tile-level forward passes with Hann-window blending:
 
