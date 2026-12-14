@@ -8,7 +8,7 @@ import torch
 import torch.nn as nn
 
 from .decoder import DenseDecoder
-from .flow import RectifiedFlowDiT, RectifiedFlowUNet
+from .flow import DiTFlow, RectifiedFlowDiT, RectifiedFlowUNet
 from .unet import NestedUNet
 from .vit import build_encoder, ViTEncoder
 
@@ -78,6 +78,13 @@ def build_model(cfg: Any) -> nn.Module:
         )
 
     if m.arch == "flow_dit":
+        if m.flow_dit_path:
+            from diffusers import DiTTransformer2DModel  # delayed import: needs diffusers
+
+            transformer = DiTTransformer2DModel.from_pretrained(
+                m.flow_dit_path, subfolder="transformer"
+            )
+            return DiTFlow(transformer)
         nc, cc = (4, 4) if m.flow_use_vae else (
             {"channels": m.num_channels, "mosaic": 1, "rgb_mosaic": 3}[m.flow_representation], 3
         )

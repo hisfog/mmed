@@ -155,6 +155,7 @@ class ModelConfig:
     flow_dit_hidden: int = 384
     flow_dit_depth: int = 6
     flow_dit_heads: int = 6
+    flow_dit_path: str = ""       # optional pretrained DiT dir ("" = scratch RectifiedFlowDiT)
 
     # SD2-structure marker-wise backbone (arch="sd2_markerwise"); random-init
     flow_sd2_small: bool = False  # True = shrunken Unet for CPU smoke

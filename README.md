@@ -66,6 +66,7 @@ Status: `verified` (runs end-to-end) · `wired` (implemented, not yet verified).
 | Flow-UNet (latent) | `flow_unet` | `orion_flow_vae_19ch.py` | `sd-vae-ft-mse` | wired |
 | Flow-DiT (pixel) | `flow_dit` | `orion_flow_pixel_dit_19ch.py` | — | wired |
 | Flow-DiT (latent) | `flow_dit` | `orion_flow_vae_dit_19ch.py` | `sd-vae-ft-mse` | wired |
+| Flow-DiT (pretrained) | `flow_dit` | `orion_flow_dit_pretrained_19ch.py` | `DiT-XL/2` | wired |
 | SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch.py` | `SD2 (opt.)` | verified |
 | SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch.py` | `SDXL UNet` | wired |
 
@@ -78,6 +79,7 @@ config depends on.
 |---|---|---|
 | `dinov2-large` | ViT encoder (`vit_dpt`) | auto-download via `model.encoder=hf:facebook/dinov2-large` |
 | `sd-vae-ft-mse` | flow latent / marker-wise VAE | local dir via `SD_VAE_PATH` / `model.flow_vae_path` |
+| `DiT-XL/2` | flow-DiT (`flow_dit`, `flow_dit_path`) | local dir via `DIT_PATH` / `model.flow_dit_path` |
 | `SD2 UNet` (optional) | `sd2_markerwise` | local dir via `SD2_UNET_PATH` / `model.flow_sd2_path` |
 | `SDXL UNet` (fp16) | `sdxl_markerwise` | local dir via `SDXL_UNET_PATH` / `model.flow_sdxl_path` |
 
@@ -93,6 +95,7 @@ download it.
 ```bash
 python scripts/orion_fetch_weights.py --repo facebook/dinov2-large    # -> models/facebook__dinov2-large
 python scripts/orion_fetch_weights.py --repo stabilityai/sd-vae-ft-mse
+python scripts/orion_fetch_weights.py --repo facebook/DiT-XL-2-256    # DiT transformer
 # SD2 UNet (optional, for pretrained sd2_markerwise):
 huggingface-cli download stabilityai/stable-diffusion-2-base \
     unet/diffusion_pytorch_model.safetensors unet/config.json \
@@ -107,11 +110,13 @@ Set the paths (env var or `--override`):
 
 ```bash
 export SD_VAE_PATH=models/stabilityai__sd-vae-ft-mse
+export DIT_PATH=models/facebook__DiT-XL-2-256
 export SD2_UNET_PATH=models/stabilityai__stable-diffusion-2-base   # optional
 export SDXL_UNET_PATH=models/stabilityai__sdxl-base-1.0
 # or, per run:
 --override model.encoder=hf:/path/dinov2 \
            model.flow_vae_path=models/stabilityai__sd-vae-ft-mse \
+           model.flow_dit_path=models/facebook__DiT-XL-2-256 \
            model.flow_sd2_path=models/stabilityai__stable-diffusion-2-base \
            model.flow_sdxl_path=models/stabilityai__sdxl-base-1.0
 ```

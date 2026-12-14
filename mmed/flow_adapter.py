@@ -96,6 +96,7 @@ class FlowAdapter:
 
     @torch.no_grad()
     def predict(self, model, he: torch.Tensor) -> torch.Tensor:
-        raw = model.euler_sample(self._condition(he), steps=self.steps)
+        mod = getattr(model, "module", model)  # unwrap DDP
+        raw = mod.euler_sample(self._condition(he), steps=self.steps)
         p = self._to_channels(raw)
         return _logit(p)  # logits, so MetricAccumulator's sigmoid recovers p

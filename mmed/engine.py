@@ -122,6 +122,12 @@ class ModelEMA:
             else:
                 dst[k].copy_(v)
 
+    def state_dict(self) -> dict:
+        return self.shadow.state_dict()
+
+    def load_state_dict(self, sd: dict) -> None:
+        self.shadow.load_state_dict(sd)
+
     def to(self, device: torch.device) -> "ModelEMA":
         self.shadow.to(device)
         return self

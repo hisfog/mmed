@@ -234,3 +234,69 @@ class RectifiedFlowDiT(nn.Module):
             v = self._joint(x, cond, t)
             x = x + dt * v
         return x
+
+
+class DiTFlow(nn.Module):
+    """Pretrained DiT (e.g. ``facebook/DiT-XL-2-256``) as a rectified-flow backbone.
+
+    In-context conditioning: the noised target latent and the H&E latent are
+    patchified with the *same* pretrained ``PatchEmbed``, concatenated along the
+    token axis, run through the pretrained adaLN-Zero transformer, and only the
+    target tokens are unpatchified back to the flow velocity. Designed for
+    ``flow_use_vae=True`` (4-channel latent); DiT-XL/2's ``sample_size=32``
+    matches a 256px input (32x32 latent -> 16x16 tokens), so no pos-embed
+    interpolation is needed.
+    """
+
+    flow = True
+
+    def __init__(self, transformer: nn.Module):
+        super().__init__()
+        self.transformer = transformer
+        self.patch_size = transformer.config.patch_size
+        self.in_channels = transformer.config.in_channels
+        self.out_channels = transformer.config.out_channels
+        # DiT reserves the last class index as the null/unconditional class.
+        self.null_class = int(
+            transformer.transformer_blocks[0].norm1.emb.class_embedder.num_classes
+        )
+
+    def _tokens(self, x: torch.Tensor) -> torch.Tensor:
+        return self.transformer.pos_embed(x)
+
+    def forward(self, z_t: torch.Tensor, he_latent: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
+        H, W = z_t.shape[-2], z_t.shape[-1]
+        p = self.patch_size
+        nh, nw = H // p, W // p
+        n_tok = nh * nw
+        cls = torch.full((z_t.shape[0],), self.null_class, dtype=torch.long, device=z_t.device)
+        seq = torch.cat([self._tokens(z_t), self._tokens(he_latent)], dim=1)  # (B, 2N, d)
+        for blk in self.transformer.transformer_blocks:
+            seq = blk(
+                seq,
+                attention_mask=None,
+                encoder_hidden_states=None,
+                encoder_attention_mask=None,
+                timestep=t,
+                cross_attention_kwargs=None,
+                class_labels=cls,
+            )
+        x = seq[:, :n_tok]  # target tokens only
+        cond = self.transformer.transformer_blocks[0].norm1.emb(t, cls, hidden_dtype=x.dtype)
+        shift, scale = self.transformer.proj_out_1(F.silu(cond)).chunk(2, dim=1)
+        x = self.transformer.norm_out(x) * (1 + scale[:, None]) + shift[:, None]
+        x = self.transformer.proj_out_2(x)  # (B, N, out * p^2)
+        x = x.reshape(-1, nh, nw, p, p, self.out_channels)
+        x = torch.einsum("nhwpqc->nchpwq", x)
+        x = x.reshape(-1, self.out_channels, H, W)
+        return x[:, : self.in_channels]  # velocity channels
+
+    @torch.no_grad()
+    def euler_sample(self, cond: torch.Tensor, steps: int = 1) -> torch.Tensor:
+        b = cond.shape[0]
+        x = torch.randn(b, self.in_channels, cond.shape[-2], cond.shape[-1], device=cond.device)
+        dt = 1.0 / max(steps, 1)
+        for i in range(steps):
+            t = torch.full((b,), i * dt, device=cond.device)
+            x = x + dt * self.forward(x, cond, t)
+        return x
