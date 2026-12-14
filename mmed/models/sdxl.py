@@ -47,7 +47,7 @@ class MarkerWiseSDXLUNet(nn.Module):
             self.unet = UNet2DConditionModel(**_SMALL_SDXL_CONFIG)
         else:
             self.unet = UNet2DConditionModel.from_pretrained(
-                unet_path, subfolder="unet", variant="fp16", torch_dtype=torch.float16
+                unet_path, subfolder="unet", variant="fp16", torch_dtype=torch.bfloat16
             )
 
         self.cross_attention_dim = self.unet.config.cross_attention_dim
@@ -76,6 +76,11 @@ class MarkerWiseSDXLUNet(nn.Module):
         self.null_enc = nn.Parameter(torch.randn(1, 1, self.cross_attention_dim) * 0.02)
         # resolution/time_ids conditioning, learned
         self.time_ids = nn.Parameter(torch.zeros(1, 6))
+
+        # bf16 + gradient checkpointing: fixed-precision (no fp16 overflow -> NaN)
+        # and reduced activation memory for the 19-marker stage-2 decode loop.
+        self.unet.enable_gradient_checkpointing()
+        self.to(self.unet.dtype)  # align conv_in / marker_emb / null_enc / time_ids
 
     def forward(self, z_t, he_latent, t, marker):
         b = z_t.shape[0]
