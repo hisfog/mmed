@@ -46,6 +46,7 @@ CONFIG = Config(
             "/mnt/shared-storage-gpfs2/wangyouhong/mmed-orion/models/stabilityai__sd-vae-ft-mse",
         ),
         flow_sd2_small=False,
+        flow_sd2_path=os.environ.get("SD2_UNET_PATH", ""),  # "" = random init
     ),
     loss=LossConfig(),
     train=TrainConfig(

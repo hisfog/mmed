@@ -90,7 +90,9 @@ def build_model(cfg: Any) -> nn.Module:
     if m.arch == "sd2_markerwise":
         from .sd2 import MarkerWiseSD2UNet  # delayed import: needs diffusers
 
-        return MarkerWiseSD2UNet(num_markers=m.num_channels, small=m.flow_sd2_small)
+        return MarkerWiseSD2UNet(
+            num_markers=m.num_channels, small=m.flow_sd2_small, sd2_path=m.flow_sd2_path
+        )
 
     if m.arch == "sdxl_markerwise":
         from .sdxl import MarkerWiseSDXLUNet  # delayed import: needs diffusers

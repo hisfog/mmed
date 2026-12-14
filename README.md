@@ -58,16 +58,16 @@ python scripts/evaluate.py --config configs.smoke \
 
 Status: `verified` (runs end-to-end) · `wired` (implemented, not yet verified).
 
-| Method | `arch` | config | Status |
-|---|---|---|---|
-| NestedU-Net (baseline) | `nested_unet` | `orion_nested_unet_19ch` | verified |
-| ViT + DenseDecoder | `vit_dpt` | `orion_vit_19ch` | wired |
-| Flow-UNet (pixel) | `flow_unet` | `orion_flow_pixel_19ch` | wired |
-| Flow-UNet (latent) | `flow_unet` | `orion_flow_vae_19ch` | wired |
-| Flow-DiT (pixel) | `flow_dit` | `orion_flow_pixel_dit_19ch` | wired |
-| Flow-DiT (latent) | `flow_dit` | `orion_flow_vae_dit_19ch` | wired |
-| SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch` | verified |
-| SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch` | wired |
+| Method | `arch` | config | Weights | Status |
+|---|---|---|---|---|
+| NestedU-Net (baseline) | `nested_unet` | `orion_nested_unet_19ch.py` | — | verified |
+| ViT + DenseDecoder | `vit_dpt` | `orion_vit_19ch.py` | ViT encoder | wired |
+| Flow-UNet (pixel) | `flow_unet` | `orion_flow_pixel_19ch.py` | — | wired |
+| Flow-UNet (latent) | `flow_unet` | `orion_flow_vae_19ch.py` | VAE | wired |
+| Flow-DiT (pixel) | `flow_dit` | `orion_flow_pixel_dit_19ch.py` | — | wired |
+| Flow-DiT (latent) | `flow_dit` | `orion_flow_vae_dit_19ch.py` | VAE | wired |
+| SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch.py` | — (optional SD2) | verified |
+| SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch.py` | SDXL UNet | wired |
 
 ## Pretrained weights
 
@@ -75,19 +75,25 @@ Status: `verified` (runs end-to-end) · `wired` (implemented, not yet verified).
 |---|---|---|
 | `dinov2-large` | ViT encoder (`vit_dpt`) | auto-download via `model.encoder=hf:facebook/dinov2-large` |
 | `sd-vae-ft-mse` | flow latent / marker-wise VAE | local dir via `SD_VAE_PATH` / `model.flow_vae_path` |
-| SDXL-base UNet (fp16) | marker-wise backbone | local dir via `SDXL_UNET_PATH` / `model.flow_sdxl_path` |
+| SD2-base UNet (optional) | `sd2_markerwise` | local dir via `SD2_UNET_PATH` / `model.flow_sd2_path` |
+| SDXL-base UNet (fp16) | `sdxl_markerwise` | local dir via `SDXL_UNET_PATH` / `model.flow_sdxl_path` |
 
 Flow-UNet / Flow-DiT / SD2 backbones start from scratch (no pretrained weights).
 
 The `hf:` ViT encoder auto-downloads on first use (cached under
-`~/.cache/huggingface/hub`); `hf:/local/path` reads from disk, `scratch` / `none`
-skip weights. The VAE / SDXL load from a directory — pre-fetch them (GPU pods have
-no egress), then point the path at that dir, or set the env var to an HF repo id to
-let `diffusers` download it.
+`~/.cache/huggingface/hub`; relocate it with `HF_HOME` / `HF_HUB_CACHE`);
+`hf:/local/path` reads from disk, `scratch` / `none` skip weights. The VAE / SD2 /
+SDXL UNets load from a directory — pre-fetch them (GPU pods have no egress), then
+point the path at that dir, or set the env var to an HF repo id to let `diffusers`
+download it.
 
 ```bash
 python scripts/orion_fetch_weights.py --repo facebook/dinov2-large    # -> models/facebook__dinov2-large
 python scripts/orion_fetch_weights.py --repo stabilityai/sd-vae-ft-mse
+# SD2 UNet (optional, for pretrained sd2_markerwise):
+huggingface-cli download stabilityai/stable-diffusion-2-base \
+    unet/diffusion_pytorch_model.safetensors unet/config.json \
+    --local-dir models/stabilityai__stable-diffusion-2-base
 # SDXL: fetch only the fp16 UNet + config (the full repo is ~44 GB)
 huggingface-cli download stabilityai/stable-diffusion-xl-base-1.0 \
     unet/diffusion_pytorch_model.fp16.safetensors unet/config.json \
@@ -98,10 +104,12 @@ Set the paths (env var or `--override`):
 
 ```bash
 export SD_VAE_PATH=models/stabilityai__sd-vae-ft-mse
+export SD2_UNET_PATH=models/stabilityai__stable-diffusion-2-base   # optional
 export SDXL_UNET_PATH=models/stabilityai__sdxl-base-1.0
 # or, per run:
 --override model.encoder=hf:/path/dinov2 \
            model.flow_vae_path=models/stabilityai__sd-vae-ft-mse \
+           model.flow_sd2_path=models/stabilityai__stable-diffusion-2-base \
            model.flow_sdxl_path=models/stabilityai__sdxl-base-1.0
 ```
 

@@ -158,6 +158,7 @@ class ModelConfig:
 
     # SD2-structure marker-wise backbone (arch="sd2_markerwise"); random-init
     flow_sd2_small: bool = False  # True = shrunken Unet for CPU smoke
+    flow_sd2_path: str = ""      # optional pretrained SD2 UNet dir ("" = random init)
 
     # SDXL pretrained marker-wise backbone (arch="sdxl_markerwise")
     flow_sdxl_path: str = ""     # local dir holding SDXL unet/ (fp16)

@@ -1,9 +1,9 @@
 """SD2-structure U-Net (diffusers ``UNet2DConditionModel``) with marker-wise
 conditioning — the Oh et al. (AAAI 2026) scheme, random-initialized.
 
-The backbone is SD2's U-Net *architecture* (not its pretrained weights): the
-same block layout / cross-attention dims, built via ``from_config``-equivalent
-constructor. Conditioning follows the paper:
+The backbone is SD2's U-Net *architecture*, random-initialized by default or
+loaded from pretrained SD2 weights via ``sd2_path``. Conditioning follows the
+paper:
 
     * a single marker at a time (not the whole 19ch montage)
     * H&E -> SD VAE latent (4ch), marker -> replicate x3 -> SD VAE latent (4ch),
@@ -65,11 +65,15 @@ class MarkerWiseSD2UNet(nn.Module):
     flow = True
     marker_wise = True
 
-    def __init__(self, num_markers: int, small: bool = False):
+    def __init__(self, num_markers: int, small: bool = False, sd2_path: str = ""):
         super().__init__()
-        cfg = _SMALL_UNET_CONFIG if small else SD2_UNET_CONFIG
-        self.unet = UNet2DConditionModel(**cfg)
-        self.cross_attention_dim = cfg["cross_attention_dim"]
+        if small:
+            self.unet = UNet2DConditionModel(**_SMALL_UNET_CONFIG)
+        elif sd2_path:
+            self.unet = UNet2DConditionModel.from_pretrained(sd2_path, subfolder="unet")
+        else:
+            self.unet = UNet2DConditionModel(**SD2_UNET_CONFIG)
+        self.cross_attention_dim = self.unet.config.cross_attention_dim
         self.num_markers = num_markers
 
         # conv_in 4 -> 8: concat [H&E latent(4), noisy marker latent(4)];
