@@ -14,7 +14,23 @@ DDP multi-GPU, `--override` field overrides, checkpoint resume. Data: Orion-CRC
 
 ## Method roadmap
 
-![Method roadmap](docs/method_roadmap.png)
+```
+                          H&E  (256² × 3)
+                              |
+          ┌───────────────────┼───────────────────┐
+          ▼                   ▼                   ▼
+ ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
+ │   Deterministic  │ │   Generative     │ │   Marker-wise    │
+ │   NestedUNet /   │ │   rectified flow │ │   (Oh et al.)    │
+ │   ViT-FM         │ │   UNet / DiT     │ │   SD2 / SDXL     │
+ │   → decoder      │ │   pixel / latent │ │   marker one-hot │
+ │                  │ │   → Euler→decode │ │   → stage1/…2    │
+ └────────┬─────────┘ └────────┬─────────┘ └────────┬─────────┘
+          └───────────────────┼─────────────────────┘
+                              ▼
+                      19-ch cell map
+               channels · mosaic · rgb_mosaic
+```
 
 ## Supported models / methods
 
@@ -69,6 +85,37 @@ python scripts/orion_prepare.py --raw <orion-crc> --out <out>  # register + tile
 export MMED_MANIFEST=<out>/manifest.csv                         # training reads this manifest
 ```
 
+## Evaluation
+
+Training evaluates each epoch already: per-epoch validation metrics append to
+`runs/<cfg>/history.json`, and a final test pass writes `runs/<cfg>/test_metrics.json`
+(`dice`, `window_pearson`, `density_mae`, `density_spearman`, `cell_f1`).
+
+To re-evaluate a saved checkpoint offline:
+
+```bash
+python scripts/evaluate.py --config configs.orion_nested_unet_19ch \
+    --checkpoint runs/orion_nested_unet_19ch/best.pt --split test --out runs/eval_report.json
+```
+
+## Inference (see results)
+
+Stitch a whole slide via tile-level forward passes with Hann-window blending:
+
+```bash
+python scripts/infer_slide.py --config configs.orion_nested_unet_19ch \
+    --checkpoint runs/orion_nested_unet_19ch/best.pt \
+    --slide /path/slide.png --out runs/infer --save-maps
+```
+
+Outputs per slide: `<stem>_density.json` (per-channel activation densities) and,
+with `--save-maps`, `<stem>_mif.npy` (stitched C×H×W probability maps) for
+visualization / downstream analysis.
+
+> Standalone `evaluate.py` / `infer_slide.py` target the deterministic backbones
+> (`nested_unet`, `vit_dpt`). The generative backbones (flow / marker-wise) sample
+> through their adapters inside the training loop.
+
 ## Metrics
 
 `dice` · `window_pearson` (local window correlation) · `density_mae` + `density_spearman`
@@ -88,7 +135,7 @@ mmed/
   engine.py        train loop · EMA · DDP · checkpoint
   metrics.py       dice / pearson / density / cell_f1
 configs/           orion_*_19ch.py
-scripts/           train.py · orion_prepare.py · orion_download.py · …
+scripts/           train.py · evaluate.py · infer_slide.py · orion_prepare.py · …
 ```
 
 ## Reference
