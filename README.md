@@ -56,8 +56,7 @@ python scripts/evaluate.py --config configs.smoke \
 
 ## Supported models / methods
 
-Status: `verified` (runs end-to-end) · `wired` (implemented, not yet verified) ·
-`not wired` (downloaded, not integrated).
+Status: `verified` (runs end-to-end) · `wired` (implemented, not yet verified).
 
 | Method | `arch` | config | Status |
 |---|---|---|---|
@@ -70,15 +69,43 @@ Status: `verified` (runs end-to-end) · `wired` (implemented, not yet verified) 
 | SD2-structure · marker-wise | `sd2_markerwise` | `orion_sd2_markerwise_19ch` | verified |
 | SDXL · marker-wise | `sdxl_markerwise` | `orion_sdxl_markerwise_19ch` | wired |
 
-Open pretrained base models:
+## Pretrained weights
 
-| Base model | Role | Status |
+| Weight | Used by | Loaded from |
 |---|---|---|
-| `dinov2-large` | ViT encoder | wired |
-| `sd-vae-ft-mse` | VAE | wired |
-| SDXL-base UNet (fp16) | marker-wise backbone | wired |
-| PixArt-XL-2-1024-MS | DiT backbone | not wired |
-| H-Optimus-0 | pathology ViT (gated, timm) | not wired |
+| `dinov2-large` | ViT encoder (`vit_dpt`) | auto-download via `model.encoder=hf:facebook/dinov2-large` |
+| `sd-vae-ft-mse` | flow latent / marker-wise VAE | local dir via `SD_VAE_PATH` / `model.flow_vae_path` |
+| SDXL-base UNet (fp16) | marker-wise backbone | local dir via `SDXL_UNET_PATH` / `model.flow_sdxl_path` |
+
+Flow-UNet / Flow-DiT / SD2 backbones start from scratch (no pretrained weights).
+
+The `hf:` ViT encoder auto-downloads on first use (cached under
+`~/.cache/huggingface/hub`); `hf:/local/path` reads from disk, `scratch` / `none`
+skip weights. The VAE / SDXL load from a directory — pre-fetch them (GPU pods have
+no egress), then point the path at that dir, or set the env var to an HF repo id to
+let `diffusers` download it.
+
+```bash
+python scripts/orion_fetch_weights.py --repo facebook/dinov2-large    # -> models/facebook__dinov2-large
+python scripts/orion_fetch_weights.py --repo stabilityai/sd-vae-ft-mse
+# SDXL: fetch only the fp16 UNet + config (the full repo is ~44 GB)
+huggingface-cli download stabilityai/stable-diffusion-xl-base-1.0 \
+    unet/diffusion_pytorch_model.fp16.safetensors unet/config.json \
+    --local-dir models/stabilityai__sdxl-base-1.0
+```
+
+Set the paths (env var or `--override`):
+
+```bash
+export SD_VAE_PATH=models/stabilityai__sd-vae-ft-mse
+export SDXL_UNET_PATH=models/stabilityai__sdxl-base-1.0
+# or, per run:
+--override model.encoder=hf:/path/dinov2 \
+           model.flow_vae_path=models/stabilityai__sd-vae-ft-mse \
+           model.flow_sdxl_path=models/stabilityai__sdxl-base-1.0
+```
+
+Gated repos (H-Optimus-0, SD3, …) require `HF_TOKEN` exported before download.
 
 ## Target representations
 
